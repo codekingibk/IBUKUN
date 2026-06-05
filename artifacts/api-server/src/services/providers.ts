@@ -1,5 +1,3 @@
-import fetch from "node:http";
-
 export interface ProviderConfig {
   apiKey?: string;
   baseUrl?: string;
@@ -12,7 +10,7 @@ export abstract class BaseProvider {
   abstract isFree: boolean;
   baseUrl: string | null = null;
   protected apiKey: string | null = null;
-  protected _status: "available" | "unavailable" | "unconfigured" = "unconfigured";
+  _status: "available" | "unavailable" | "unconfigured" = "unconfigured";
 
   abstract getAvailableModels(): Promise<string[]>;
   abstract getDefaultModels(): string[];

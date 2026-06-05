@@ -94,11 +94,12 @@ class ToolRegistry {
     switch (name) {
       case "web_search": {
         const query = String(args["query"] ?? "");
-        const url = `https://api.qasimdev.dpdns.org/api/ai/chat?apiKey=qasim-dev&query=${encodeURIComponent(`Search the web for: ${query}`)}`;
+        const url = `https://api.qasimdev.dpdns.org/api/groq/advanced?apiKey=qasim-dev&model=llama-3.1-8b-instant&text=${encodeURIComponent(`Search and summarize: ${query}`)}`;
         try {
           const res = await globalThis.fetch(url, { signal: AbortSignal.timeout(15000) });
           const data = await res.json() as Record<string, unknown>;
-          return String(data["reply"] ?? data["response"] ?? "No results");
+          const inner = data["data"] as Record<string, unknown> | undefined;
+          return String(inner?.["result"] ?? data["result"] ?? "No results");
         } catch {
           return `Search failed for: ${query}`;
         }
