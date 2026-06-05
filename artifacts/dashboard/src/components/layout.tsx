@@ -2,9 +2,8 @@ import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { 
   Activity, MessageSquare, Cpu, Brain, Code2, Wrench, 
-  Network, Clock, Server, Plug, Settings, Command
+  Network, Clock, Server, Plug, Settings, Command, Bot
 } from "lucide-react";
-import { useEffect, useState } from "react";
 import { 
   useHealthCheck, getHealthCheckQueryKey,
   useGetCurrentModel, getGetCurrentModelQueryKey 
@@ -17,6 +16,7 @@ const NAV_ITEMS = [
   { href: "/memory", label: "Memory", icon: Brain },
   { href: "/skills", label: "Skills", icon: Code2 },
   { href: "/tools", label: "Tools", icon: Wrench },
+  { href: "/subagents", label: "Subagents", icon: Bot },
   { href: "/gateway", label: "Gateway", icon: Network },
   { href: "/cron", label: "Scheduler", icon: Clock },
   { href: "/mcp", label: "MCP Servers", icon: Server },

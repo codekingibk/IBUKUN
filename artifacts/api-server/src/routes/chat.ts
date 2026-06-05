@@ -78,6 +78,96 @@ router.post("/chat", async (req, res) => {
   }
 });
 
+// GET /chat/stream — SSE streaming endpoint
+router.get("/chat/stream", async (req, res) => {
+  const { content, session_id, provider, model } = req.query as {
+    content?: string;
+    session_id?: string;
+    provider?: string;
+    model?: string;
+  };
+
+  if (!content?.trim()) {
+    res.status(400).json({ error: "content is required" });
+    return;
+  }
+
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
+  res.flushHeaders();
+
+  const send = (data: object) => {
+    res.write(`data: ${JSON.stringify(data)}\n\n`);
+    if (typeof (res as unknown as { flush?: () => void }).flush === "function") {
+      (res as unknown as { flush: () => void }).flush();
+    }
+  };
+
+  let sessionId = session_id;
+
+  try {
+    if (!sessionId) {
+      sessionId = randomUUID();
+      await db.insert(sessionsTable).values({
+        id: sessionId,
+        name: `Session ${new Date().toLocaleString()}`,
+        platform: "web",
+      });
+    }
+
+    await db.insert(messagesTable).values({
+      sessionId,
+      role: "user",
+      content: content.trim(),
+    });
+
+    send({ type: "session", session_id: sessionId });
+
+    const result = await agentService.chat(content.trim(), sessionId, { provider, model });
+
+    // Stream word-by-word for natural feel
+    const words = result.content.split(/(\s+)/);
+    for (const chunk of words) {
+      if (chunk) {
+        send({ type: "token", text: chunk });
+        await new Promise<void>((r) => setTimeout(r, 15));
+      }
+    }
+
+    await db.insert(messagesTable).values({
+      sessionId,
+      role: "assistant",
+      content: result.content,
+      model: result.model_used,
+      tokens: result.tokens_used,
+      toolCalls: result.tool_calls?.length
+        ? JSON.stringify(result.tool_calls)
+        : undefined,
+    });
+
+    await db.insert(memoryTable).values({
+      sessionId,
+      content: `User: ${content.trim()}\nAssistant: ${result.content}`,
+    });
+
+    send({
+      type: "done",
+      content: result.content,
+      tokens_used: result.tokens_used,
+      model_used: result.model_used,
+      provider_used: result.provider_used,
+      tool_calls: result.tool_calls ?? [],
+    });
+  } catch (err) {
+    req.log.error({ err }, "chat stream error");
+    send({ type: "error", message: err instanceof Error ? err.message : "Agent error" });
+  }
+
+  res.end();
+});
+
 // GET /chat/history
 router.get("/chat/history", async (req, res) => {
   try {

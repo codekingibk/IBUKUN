@@ -12,6 +12,7 @@ import Cron from "@/pages/cron";
 import Mcp from "@/pages/mcp";
 import Plugins from "@/pages/plugins";
 import Settings from "@/pages/settings";
+import Subagents from "@/pages/subagents";
 
 function AppRoutes() {
   return (
@@ -28,6 +29,7 @@ function AppRoutes() {
         <Route path="/mcp" component={Mcp} />
         <Route path="/plugins" component={Plugins} />
         <Route path="/settings" component={Settings} />
+        <Route path="/subagents" component={Subagents} />
         <Route>
           <div className="flex flex-col items-center justify-center h-full space-y-4">
             <div className="text-4xl font-bold font-mono text-primary animate-pulse">404</div>

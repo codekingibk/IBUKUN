@@ -3,8 +3,10 @@ import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Trash, Clock, Plus, X } from "lucide-react";
+import { Trash, Clock, Plus, X, Wand2, Loader2 } from "lucide-react";
 import { useState } from "react";
+
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export default function Cron() {
   const { data: jobs, refetch } = useListCronJobs();
@@ -13,7 +15,8 @@ export default function Cron() {
   const toggleJob = useToggleCronJob();
 
   const [showDialog, setShowDialog] = useState(false);
-  const [form, setForm] = useState({ name: "", schedule: "0 * * * *", task: "" });
+  const [form, setForm] = useState({ name: "", schedule: "0 * * * *", task: "", natural_language: "" });
+  const [parsing, setParsing] = useState(false);
 
   const handleDelete = (id: string) => {
     deleteJob.mutate({ id }, { onSuccess: () => refetch() });
@@ -23,6 +26,22 @@ export default function Cron() {
     toggleJob.mutate({ id, data: { enabled } }, { onSuccess: () => refetch() });
   };
 
+  const handleParseNL = async () => {
+    if (!form.natural_language.trim()) return;
+    setParsing(true);
+    try {
+      const res = await fetch(`${BASE}/api/cron/parse`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ natural_language: form.natural_language }),
+      });
+      const data = await res.json() as { expression: string };
+      setForm(f => ({ ...f, schedule: data.expression }));
+    } finally {
+      setParsing(false);
+    }
+  };
+
   const handleCreate = () => {
     if (!form.name.trim() || !form.schedule.trim()) return;
     createJob.mutate(
@@ -30,7 +49,7 @@ export default function Cron() {
       {
         onSuccess: () => {
           setShowDialog(false);
-          setForm({ name: "", schedule: "0 * * * *", task: "" });
+          setForm({ name: "", schedule: "0 * * * *", task: "", natural_language: "" });
           refetch();
         },
       }
@@ -68,21 +87,47 @@ export default function Cron() {
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                 />
               </div>
+
+              {/* Natural language input */}
               <div className="space-y-2">
-                <label className="font-mono text-xs uppercase text-muted-foreground">Cron Schedule *</label>
+                <label className="font-mono text-xs uppercase text-muted-foreground flex items-center gap-1">
+                  <Wand2 className="w-3 h-3 text-primary" /> Natural Language Schedule
+                </label>
+                <div className="flex gap-2">
+                  <Input
+                    className="rounded-none border-border bg-black/40 font-mono flex-1"
+                    placeholder='e.g. "every day at 9am" or "every monday noon"'
+                    value={form.natural_language}
+                    onChange={(e) => setForm({ ...form, natural_language: e.target.value })}
+                    onKeyDown={(e) => e.key === "Enter" && handleParseNL()}
+                  />
+                  <Button
+                    variant="outline"
+                    className="rounded-none font-mono shrink-0"
+                    onClick={handleParseNL}
+                    disabled={parsing || !form.natural_language.trim()}
+                  >
+                    {parsing ? <Loader2 className="w-4 h-4 animate-spin" /> : "PARSE"}
+                  </Button>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="font-mono text-xs uppercase text-muted-foreground">Cron Expression *</label>
                 <Input
                   className="rounded-none border-border bg-black/40 font-mono"
-                  placeholder="0 * * * * (every hour)"
+                  placeholder="0 * * * *"
                   value={form.schedule}
                   onChange={(e) => setForm({ ...form, schedule: e.target.value })}
                 />
                 <div className="text-xs font-mono text-muted-foreground">Format: min hour day month weekday</div>
               </div>
+
               <div className="space-y-2">
                 <label className="font-mono text-xs uppercase text-muted-foreground">Task / Prompt</label>
                 <Input
                   className="rounded-none border-border bg-black/40 font-mono"
-                  placeholder="e.g. Summarize today's news"
+                  placeholder="e.g. Summarize today's news and send to Telegram"
                   value={form.task}
                   onChange={(e) => setForm({ ...form, task: e.target.value })}
                 />
@@ -92,7 +137,7 @@ export default function Cron() {
               <Button
                 className="flex-1 rounded-none bg-primary text-black hover:bg-primary/80 font-mono"
                 onClick={handleCreate}
-                disabled={createJob.isPending}
+                disabled={createJob.isPending || !form.name.trim() || !form.schedule.trim()}
               >
                 {createJob.isPending ? "CREATING..." : "CREATE SCHEDULE"}
               </Button>
@@ -111,15 +156,15 @@ export default function Cron() {
               <div className="flex flex-col items-center justify-center bg-black/40 border border-border p-3 min-w-32">
                 <Clock className="w-5 h-5 text-primary mb-1" />
                 <span className="font-mono text-xs font-bold">{job.schedule}</span>
+                {job.natural_language && (
+                  <span className="font-mono text-[10px] text-primary/60 mt-1 text-center">"{job.natural_language}"</span>
+                )}
               </div>
               <div className="space-y-1">
                 <h3 className="font-mono font-bold text-lg">{job.name}</h3>
                 <div className="font-mono text-xs text-muted-foreground">
                   NEXT RUN: {job.next_run ? new Date(job.next_run).toLocaleString() : "N/A"}
                 </div>
-                {job.natural_language && (
-                  <div className="font-mono text-sm text-primary">"{job.natural_language}"</div>
-                )}
               </div>
             </div>
             <div className="flex items-center gap-6">
@@ -141,7 +186,7 @@ export default function Cron() {
         ))}
         {(!jobs || jobs.length === 0) && (
           <div className="p-12 text-center border border-border bg-black/20 font-mono text-muted-foreground">
-            NO SCHEDULED TASKS ACTIVE — CLICK "NEW SCHEDULE" TO CREATE ONE
+            NO SCHEDULED TASKS — TYPE A NATURAL LANGUAGE SCHEDULE OR ENTER A CRON EXPRESSION
           </div>
         )}
       </div>

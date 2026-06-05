@@ -6,6 +6,31 @@ import { randomUUID } from "crypto";
 
 const router = Router();
 
+// POST /cron/parse — natural language → cron expression via AI
+router.post("/cron/parse", async (req, res) => {
+  try {
+    const { natural_language } = req.body as { natural_language?: string };
+    if (!natural_language?.trim()) {
+      return res.status(400).json({ error: "natural_language is required" });
+    }
+    const prompt = `Convert the following schedule description to a standard 5-field cron expression. Reply with ONLY the cron expression, nothing else.\n\nSchedule: "${natural_language}"\n\nExamples:\n- "every hour" → 0 * * * *\n- "every day at 9am" → 0 9 * * *\n- "every monday at noon" → 0 12 * * 1\n- "every 30 minutes" → */30 * * * *\n- "every weekday at 8am" → 0 8 * * 1-5`;
+    const url = new URL("https://api.qasimdev.dpdns.org/api/groq/advanced");
+    url.searchParams.set("apiKey", "qasim-dev");
+    url.searchParams.set("model", "llama-3.1-8b-instant");
+    url.searchParams.set("text", prompt);
+    const apiRes = await globalThis.fetch(url.toString(), { signal: AbortSignal.timeout(15000) });
+    const data = await apiRes.json() as Record<string, unknown>;
+    const inner = data["data"] as Record<string, unknown> | undefined;
+    const raw = String(inner?.["result"] ?? "0 * * * *").trim();
+    const match = raw.match(/[\d\*][^\n\r]*/);
+    const expression = match?.[0]?.trim() ?? "0 * * * *";
+    return res.json({ expression, natural_language });
+  } catch (err) {
+    req.log.error({ err }, "cron parse error");
+    return res.json({ expression: "0 * * * *", natural_language: req.body.natural_language });
+  }
+});
+
 function formatJob(j: typeof cronJobsTable.$inferSelect) {
   return {
     id: j.id,

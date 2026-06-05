@@ -12,6 +12,7 @@ import configRouter from "./config";
 import systemRouter from "./system";
 import mcpRouter from "./mcp";
 import pluginsRouter from "./plugins";
+import subagentsRouter from "./subagents";
 
 const router: IRouter = Router();
 
@@ -28,5 +29,6 @@ router.use(configRouter);
 router.use(systemRouter);
 router.use(mcpRouter);
 router.use(pluginsRouter);
+router.use(subagentsRouter);
 
 export default router;
