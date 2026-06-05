@@ -1,22 +1,42 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: IBUKUN AI Agent Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: chat
+    description: Chat and conversations
+  - name: models
+    description: Model and provider management
+  - name: memory
+    description: Persistent memory
+  - name: skills
+    description: Auto-generated skills
+  - name: tools
+    description: Agent tools
+  - name: gateway
+    description: Multi-platform gateway
+  - name: cron
+    description: Scheduled jobs
+  - name: config
+    description: Configuration management
+  - name: sessions
+    description: Session management
+  - name: mcp
+    description: Model Context Protocol
+  - name: plugins
+    description: Plugin system
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +44,617 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /chat:
+    post:
+      operationId: sendMessage
+      tags: [chat]
+      summary: Send a message to the agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageInput"
+      responses:
+        "200":
+          description: Agent response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentResponse"
+
+  /chat/history:
+    get:
+      operationId: getChatHistory
+      tags: [chat]
+      summary: Get conversation history for current session
+      parameters:
+        - name: session_id
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Chat history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+
+  /sessions:
+    get:
+      operationId: listSessions
+      tags: [sessions]
+      summary: List all sessions
+      responses:
+        "200":
+          description: Session list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Session"
+    post:
+      operationId: createSession
+      tags: [sessions]
+      summary: Create a new session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionInput"
+      responses:
+        "201":
+          description: Created session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+
+  /sessions/{id}:
+    delete:
+      operationId: deleteSession
+      tags: [sessions]
+      summary: Delete a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /models:
+    get:
+      operationId: listModels
+      tags: [models]
+      summary: List all available models from all providers
+      responses:
+        "200":
+          description: Available models
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelsResponse"
+
+  /models/current:
+    get:
+      operationId: getCurrentModel
+      tags: [models]
+      summary: Get current active model
+      responses:
+        "200":
+          description: Current model info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentModel"
+
+  /models/switch:
+    post:
+      operationId: switchModel
+      tags: [models]
+      summary: Switch to a different model
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModelSwitchInput"
+      responses:
+        "200":
+          description: Model switched
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentModel"
+
+  /providers:
+    get:
+      operationId: listProviders
+      tags: [models]
+      summary: List all providers with status
+      responses:
+        "200":
+          description: Provider list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Provider"
+
+  /providers/{id}/configure:
+    post:
+      operationId: configureProvider
+      tags: [models]
+      summary: Configure a provider (API key, base URL, etc.)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProviderConfigInput"
+      responses:
+        "200":
+          description: Provider configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Provider"
+
+  /memory:
+    get:
+      operationId: listMemory
+      tags: [memory]
+      summary: List recent memory entries
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Memory entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MemoryEntry"
+    delete:
+      operationId: clearMemory
+      tags: [memory]
+      summary: Clear all memory
+      responses:
+        "204":
+          description: Memory cleared
+
+  /memory/search:
+    post:
+      operationId: searchMemory
+      tags: [memory]
+      summary: Search memory using full-text search
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemorySearchInput"
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MemoryEntry"
+
+  /memory/stats:
+    get:
+      operationId: getMemoryStats
+      tags: [memory]
+      summary: Get memory statistics
+      responses:
+        "200":
+          description: Memory stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemoryStats"
+
+  /skills:
+    get:
+      operationId: listSkills
+      tags: [skills]
+      summary: List all skills
+      responses:
+        "200":
+          description: Skills list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Skill"
+    post:
+      operationId: createSkill
+      tags: [skills]
+      summary: Create a new skill
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SkillInput"
+      responses:
+        "201":
+          description: Created skill
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Skill"
+
+  /skills/{name}:
+    get:
+      operationId: getSkill
+      tags: [skills]
+      summary: Get skill details
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Skill details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Skill"
+    delete:
+      operationId: deleteSkill
+      tags: [skills]
+      summary: Delete a skill
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /tools:
+    get:
+      operationId: listTools
+      tags: [tools]
+      summary: List all available tools
+      responses:
+        "200":
+          description: Tools list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Tool"
+
+  /tools/{name}/toggle:
+    post:
+      operationId: toggleTool
+      tags: [tools]
+      summary: Enable or disable a tool
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ToolToggleInput"
+      responses:
+        "200":
+          description: Updated tool
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tool"
+
+  /gateway/status:
+    get:
+      operationId: getGatewayStatus
+      tags: [gateway]
+      summary: Get gateway and platform status
+      responses:
+        "200":
+          description: Gateway status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GatewayStatus"
+
+  /gateway/platforms:
+    get:
+      operationId: listPlatforms
+      tags: [gateway]
+      summary: List available platforms
+      responses:
+        "200":
+          description: Platforms list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Platform"
+
+  /gateway/platforms/{name}/toggle:
+    post:
+      operationId: togglePlatform
+      tags: [gateway]
+      summary: Enable or disable a gateway platform
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlatformToggleInput"
+      responses:
+        "200":
+          description: Updated platform
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Platform"
+
+  /cron:
+    get:
+      operationId: listCronJobs
+      tags: [cron]
+      summary: List scheduled jobs
+      responses:
+        "200":
+          description: Jobs list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CronJob"
+    post:
+      operationId: createCronJob
+      tags: [cron]
+      summary: Create a new scheduled job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CronJobInput"
+      responses:
+        "201":
+          description: Created job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CronJob"
+
+  /cron/{id}:
+    delete:
+      operationId: deleteCronJob
+      tags: [cron]
+      summary: Delete a scheduled job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /cron/{id}/toggle:
+    post:
+      operationId: toggleCronJob
+      tags: [cron]
+      summary: Pause or resume a scheduled job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CronToggleInput"
+      responses:
+        "200":
+          description: Updated job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CronJob"
+
+  /config:
+    get:
+      operationId: getConfig
+      tags: [config]
+      summary: Get full configuration
+      responses:
+        "200":
+          description: Configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentConfig"
+    patch:
+      operationId: updateConfig
+      tags: [config]
+      summary: Update configuration values
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfigUpdate"
+      responses:
+        "200":
+          description: Updated config
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentConfig"
+
+  /doctor:
+    get:
+      operationId: runDoctor
+      tags: [health]
+      summary: Run diagnostics on all providers and tools
+      responses:
+        "200":
+          description: Diagnostic results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DoctorReport"
+
+  /mcp:
+    get:
+      operationId: listMcpServers
+      tags: [mcp]
+      summary: List connected MCP servers
+      responses:
+        "200":
+          description: MCP servers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/McpServer"
+    post:
+      operationId: addMcpServer
+      tags: [mcp]
+      summary: Add an MCP server
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/McpServerInput"
+      responses:
+        "201":
+          description: Added server
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/McpServer"
+
+  /mcp/{id}:
+    delete:
+      operationId: removeMcpServer
+      tags: [mcp]
+      summary: Remove an MCP server
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Removed
+
+  /plugins:
+    get:
+      operationId: listPlugins
+      tags: [plugins]
+      summary: List installed plugins
+      responses:
+        "200":
+          description: Plugins list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Plugin"
+
+  /plugins/{name}/toggle:
+    post:
+      operationId: togglePlugin
+      tags: [plugins]
+      summary: Enable or disable a plugin
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PluginToggleInput"
+      responses:
+        "200":
+          description: Updated plugin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Plugin"
+
+  /stats:
+    get:
+      operationId: getStats
+      tags: [health]
+      summary: Get overall system stats for dashboard
+      responses:
+        "200":
+          description: System statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemStats"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +662,493 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    MessageInput:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+        session_id:
+          type: ["string", "null"]
+        provider:
+          type: ["string", "null"]
+        model:
+          type: ["string", "null"]
+
+    AgentResponse:
+      type: object
+      required: [content, session_id, tokens_used]
+      properties:
+        content:
+          type: string
+        session_id:
+          type: string
+        tokens_used:
+          type: integer
+        tool_calls:
+          type: array
+          items:
+            $ref: "#/components/schemas/ToolCall"
+        model_used:
+          type: string
+        provider_used:
+          type: string
+
+    ToolCall:
+      type: object
+      required: [name, status]
+      properties:
+        name:
+          type: string
+        args:
+          type: object
+        result:
+          type: string
+        status:
+          type: string
+
+    ChatMessage:
+      type: object
+      required: [id, role, content, created_at]
+      properties:
+        id:
+          type: string
+        session_id:
+          type: string
+        role:
+          type: string
+        content:
+          type: string
+        created_at:
+          type: string
+        model:
+          type: ["string", "null"]
+        tokens:
+          type: ["integer", "null"]
+
+    Session:
+      type: object
+      required: [id, name, created_at, message_count]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        created_at:
+          type: string
+        updated_at:
+          type: ["string", "null"]
+        message_count:
+          type: integer
+        platform:
+          type: ["string", "null"]
+
+    SessionInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+
+    ModelsResponse:
+      type: object
+      required: [providers, total_count]
+      properties:
+        providers:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProviderModels"
+        total_count:
+          type: integer
+
+    ProviderModels:
+      type: object
+      required: [provider, models, status]
+      properties:
+        provider:
+          type: string
+        models:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+        error:
+          type: ["string", "null"]
+
+    CurrentModel:
+      type: object
+      required: [provider, model]
+      properties:
+        provider:
+          type: string
+        model:
+          type: string
+        supports_tools:
+          type: boolean
+        supports_vision:
+          type: boolean
+
+    ModelSwitchInput:
+      type: object
+      required: [provider, model]
+      properties:
+        provider:
+          type: string
+        model:
+          type: string
+
+    Provider:
+      type: object
+      required: [id, name, status, configured]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+        configured:
+          type: boolean
+        base_url:
+          type: ["string", "null"]
+        model_count:
+          type: integer
+        description:
+          type: string
+        is_free:
+          type: boolean
+
+    ProviderConfigInput:
+      type: object
+      properties:
+        api_key:
+          type: ["string", "null"]
+        base_url:
+          type: ["string", "null"]
+
+    MemoryEntry:
+      type: object
+      required: [id, content, created_at, session_id]
+      properties:
+        id:
+          type: string
+        content:
+          type: string
+        summary:
+          type: ["string", "null"]
+        session_id:
+          type: string
+        created_at:
+          type: string
+        relevance_score:
+          type: ["number", "null"]
+
+    MemorySearchInput:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+        limit:
+          type: integer
+          default: 10
+
+    MemoryStats:
+      type: object
+      required: [total_entries, total_sessions, oldest_entry, newest_entry]
+      properties:
+        total_entries:
+          type: integer
+        total_sessions:
+          type: integer
+        oldest_entry:
+          type: ["string", "null"]
+        newest_entry:
+          type: ["string", "null"]
+        size_bytes:
+          type: integer
+
+    Skill:
+      type: object
+      required: [name, description, created_at, usage_count]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        code:
+          type: string
+        created_at:
+          type: string
+        updated_at:
+          type: ["string", "null"]
+        usage_count:
+          type: integer
+        auto_generated:
+          type: boolean
+
+    SkillInput:
+      type: object
+      required: [name, description, code]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        code:
+          type: string
+
+    Tool:
+      type: object
+      required: [name, description, enabled, category]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        enabled:
+          type: boolean
+        category:
+          type: string
+        requires_api_key:
+          type: boolean
+
+    ToolToggleInput:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+
+    GatewayStatus:
+      type: object
+      required: [running, enabled_platforms, total_messages]
+      properties:
+        running:
+          type: boolean
+        enabled_platforms:
+          type: array
+          items:
+            type: string
+        total_messages:
+          type: integer
+        uptime_seconds:
+          type: ["integer", "null"]
+
+    Platform:
+      type: object
+      required: [name, display_name, enabled, configured, status]
+      properties:
+        name:
+          type: string
+        display_name:
+          type: string
+        enabled:
+          type: boolean
+        configured:
+          type: boolean
+        status:
+          type: string
+        message_count:
+          type: integer
+
+    PlatformToggleInput:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+
+    CronJob:
+      type: object
+      required: [id, name, schedule, enabled, created_at]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        schedule:
+          type: string
+        natural_language:
+          type: ["string", "null"]
+        enabled:
+          type: boolean
+        created_at:
+          type: string
+        last_run:
+          type: ["string", "null"]
+        next_run:
+          type: ["string", "null"]
+        run_count:
+          type: integer
+        target_platform:
+          type: ["string", "null"]
+
+    CronJobInput:
+      type: object
+      required: [name, schedule, task]
+      properties:
+        name:
+          type: string
+        schedule:
+          type: string
+        task:
+          type: string
+        target_platform:
+          type: ["string", "null"]
+
+    CronToggleInput:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+
+    AgentConfig:
+      type: object
+      required: [provider, model, sandbox_backend, memory_enabled]
+      properties:
+        provider:
+          type: string
+        model:
+          type: string
+        sandbox_backend:
+          type: string
+        memory_enabled:
+          type: boolean
+        memory_nudge_interval:
+          type: integer
+        auto_skills:
+          type: boolean
+        personality:
+          type: string
+        context_file:
+          type: ["string", "null"]
+        max_tokens:
+          type: integer
+        temperature:
+          type: number
+
+    ConfigUpdate:
+      type: object
+      properties:
+        provider:
+          type: ["string", "null"]
+        model:
+          type: ["string", "null"]
+        sandbox_backend:
+          type: ["string", "null"]
+        memory_enabled:
+          type: ["boolean", "null"]
+        auto_skills:
+          type: ["boolean", "null"]
+        personality:
+          type: ["string", "null"]
+        max_tokens:
+          type: ["integer", "null"]
+        temperature:
+          type: ["number", "null"]
+
+    DoctorReport:
+      type: object
+      required: [overall_status, checks]
+      properties:
+        overall_status:
+          type: string
+        checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/DoctorCheck"
+        recommendations:
+          type: array
+          items:
+            type: string
+
+    DoctorCheck:
+      type: object
+      required: [name, status, message]
+      properties:
+        name:
+          type: string
+        status:
+          type: string
+        message:
+          type: string
+        details:
+          type: ["string", "null"]
+
+    McpServer:
+      type: object
+      required: [id, name, url, status]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        url:
+          type: string
+        status:
+          type: string
+        tool_count:
+          type: integer
+
+    McpServerInput:
+      type: object
+      required: [name, url]
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+
+    Plugin:
+      type: object
+      required: [name, description, enabled, version]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        enabled:
+          type: boolean
+        version:
+          type: string
+        author:
+          type: ["string", "null"]
+        hooks:
+          type: array
+          items:
+            type: string
+
+    PluginToggleInput:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+
+    SystemStats:
+      type: object
+      required: [total_messages, active_sessions, memory_entries, skills_count, tools_enabled, uptime_seconds]
+      properties:
+        total_messages:
+          type: integer
+        active_sessions:
+          type: integer
+        memory_entries:
+          type: integer
+        skills_count:
+          type: integer
+        tools_enabled:
+          type: integer
+        uptime_seconds:
+          type: integer
+        current_provider:
+          type: string
+        current_model:
+          type: string
+        gateway_running:
+          type: boolean

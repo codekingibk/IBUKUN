@@ -1,0 +1,3 @@
+- [QasimDev API endpoints](qasimdev-api.md) — only /api/groq/advanced works; uses `text` param not `query`; response at `data.result`
+- [DB schema and seeding](db-schema.md) — 8 tables pushed; platforms + agent_config must be seeded on first run via SQL
+- [Provider registry pattern](provider-registry.md) — all providers registered in ProviderRegistry constructor; _status field is public on BaseProvider

@@ -1,0 +1,1 @@
+"""IBUKUN CLI package."""

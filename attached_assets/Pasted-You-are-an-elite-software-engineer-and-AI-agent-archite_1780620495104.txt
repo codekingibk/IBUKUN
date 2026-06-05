@@ -1,0 +1,919 @@
+You are an elite software engineer and AI agent architect. Your task is to build a COMPLETE, PRODUCTION-READY system called "IBUKUN" – an EXACT 1:1 FUNCTIONAL CLONE of Hermes Agent by Nous Research, with EVERY feature, EVERY provider, EVERY tool, and EVERY integration working identically to the original. The QasimDev Free API is an ADDITIONAL OPTION (not a replacement for existing providers).
+
+## 🔗 MANDATORY RESEARCH (DO THIS FIRST - NO EXCUSES)
+
+Before writing ANY code, you MUST fully analyze these sources:
+
+1. **COMPLETE GitHub Repository Analysis**: https://github.com/NousResearch/hermes-agent
+   - Read EVERY file in the repository structure (not just README)
+   - Study the EXACT architecture: agent loop implementation, memory system (FTS5 with SQLite), skills auto-generation logic, subagent isolation mechanism, all 5 sandbox backends (local/docker/ssh/singularity/modal), MCP integration pattern, plugin system architecture, trajectory compression algorithm, gateway multi-platform design for ALL 6 platforms
+   - Extract EVERY CLI command and its EXACT behavior
+   - Extract EVERY slash command and its EXACT behavior
+   - Study BOTH installers (install.sh and install.ps1) line by line
+   - Note the configuration file structure, environment variables, and default values
+   - Understand the provider abstraction layer and how all providers (OpenAI, Anthropic, OpenRouter, Ollama, etc.) are implemented
+
+2. **COMPLETE Website Analysis**: https://hermes-agent.nousresearch.com/
+   - Extract EVERY feature promise verbatim
+   - Note the exact wording of value propositions
+   - Understand the user experience flow
+
+3. **Core Philosophy to Preserve**:
+   - "Not a coding copilot tethered to an IDE or a chatbot wrapper around a single API"
+   - "An autonomous agent that lives on your server, remembers what it learns, and gets more capable the longer it runs"
+   - "Open Source • MIT License"
+
+## 🚨 CRITICAL: LEARN FROM REAL USER FAILURES (6 HOURS OF DEBUGGING)
+
+A user attempted to run a broken Ibukun build on Windows 10/11. These errors MUST NEVER appear in your build:
+
+### The 6 Fatal Errors to Prevent:
+
+**Error #1: Hardcoded Model References**
+NotFoundError: Error code: 404 - {'error': {'message': "model 'llama3.2' not found"}}
+
+text
+**Root Cause in broken build:** Hardcoded "llama3.2" in ibukun_main.py (lines 72, 98, 725), agent/auxiliary_client.py (line 148), providers/ollama_provider.py (line 55)
+**YOUR FIX:** NEVER hardcode ANY model name. ALL model references must come from configuration or API queries. Implement dynamic model discovery.
+
+**Error #2: Tool/Function Calling Incompatibility**
+BadRequestError: Error code: 400 - {'error': {'message': 'registry.ollama.ai/library/phi3.5:latest does not support tools'}}
+
+text
+**Root Cause:** Code assumes ALL models support OpenAI-style "tools" parameter
+**YOUR FIX:** Implement capability detection BEFORE sending tool calls. Add graceful fallback to non-tool mode. Add global `--no-tools` flag.
+
+**Error #3: Configuration Structure Error**
+AttributeError: 'str' object has no attribute 'get'
+
+text
+**Root Cause:** Config system couldn't handle model as string vs nested object
+**YOUR FIX:** Config system must accept BOTH formats with validation. Show clear error messages with correction examples.
+
+**Error #4: Model Reference Mismatch (Caching Bug)**
+User set model to llama3.2:1b, but error still shows phi3.5
+text
+**Root Cause:** memory.db, session state, or multiple code paths cached old references
+**YOUR FIX:** Single source of truth for active model. Clear ALL caches on model change. Log every request's actual model.
+
+**Error #5: Provider Switching Broken**
+```bash
+ibukun config set provider openai
+ibukun config set providers.openai.base_url http://localhost:11434/v1
+# Still failed with tool errors
+YOUR FIX: Each provider handles tools independently. Provider switch must reload ALL provider-specific settings.
+
+Error #6: Missing Commands
+
+bash
+ibukun web  # Error: uvicorn not installed
+ibukun doctor  # Error: No such command 'doctor'
+YOUR FIX: Include EVERY Hermes command. Check dependencies before execution. Add comprehensive doctor command.
+
+🎯 YOUR MISSION: BUILD COMPLETE IBUKUN (1:1 CLONE)
+Build Ibukun as an EXACT functional replica of Hermes Agent with ALL original features preserved. The QasimDev Free API is an ADDITIONAL provider option (like adding OpenRouter or NovitaAI), NOT a replacement for existing providers.
+
+PROVIDER ARCHITECTURE (MUST INCLUDE ALL + QASIMDEV)
+Original Hermes Agent Providers (ALL MUST WORK):
+
+OpenAI (GPT-4, GPT-3.5)
+
+Anthropic (Claude 3, Claude 2)
+
+Google Gemini
+
+OpenRouter (200+ models)
+
+Ollama (local models)
+
+LM Studio (local)
+
+Hugging Face
+
+NovitaAI
+
+NVIDIA NIM
+
+Xiaomi MiMo
+
+z.ai/GLM
+
+Kimi/Moonshot
+
+MiniMax
+
+ADDITIONAL Provider (Your Enhancement):
+
+QasimDev Free API - Added as an extra provider option
+
+Base URL: https://api.qasimdev.dpdns.org
+
+Free API Key: qasim-dev
+
+Endpoints to implement as tools:
+
+/api/ai/chat - General chat
+
+/api/groq/advanced - Groq models (llama-3.3-70b-versatile, llama-3.1-8b-instant)
+
+/api/gemini - Gemini fallback
+
+/api/mistral - Code generation
+
+/api/kimi - Long context
+
+/api/image/generate - Image generation tool
+
+/api/canvas/* - Image effects (blur, sharpen, grayscale, sepia, glitch)
+
+/api/downloader/* - YouTube/TikTok/Instagram download
+
+/api/convert/* - Video to GIF, image to sticker
+
+/api/tools/qrcode - QR code generation
+
+/api/tools/timezone - Timezone conversion
+
+CRITICAL: QasimDev is an OPTIONAL provider. User can still use ANY original provider. Default provider after install should be configurable (suggest Ollama if available, else QasimDev as fallback).
+
+COMPLETE FEATURE REPLICATION (ALL MUST WORK IDENTICAL TO HERMES)
+1. Multi-Platform Gateway (ALL 6 Platforms + CLI)
+text
+Telegram  - Full bot API: commands, files, voice, groups, channels
+Discord   - Slash commands, threads, attachments, voice transcription
+Slack     - App mentions, DMs, file sharing, scheduled messages
+WhatsApp  - Cloud API or Twilio: messages, media, voice notes
+Signal    - Encrypted messaging via Signal CLI
+Email     - IMAP read + SMTP send: process inbox, send reports
+CLI/TUI   - Full terminal UI: multiline, autocomplete, streaming, colors
+Cross-platform continuity: Session ID persists across ALL platforms. Start on Telegram, continue on Discord, finish on CLI.
+
+2. Persistent Memory System (EXACT Hermes Implementation)
+text
+- FTS5 SQLite virtual table for full-text search across ALL messages
+- LLM-powered cross-session summarization (using active provider)
+- Periodic background memory nudges (configurable interval)
+- Dialectic user modeling (builds profile over time: preferences, expertise, communication style)
+- Autonomous skill creation from complex task patterns
+- Self-improving skills (versioning, usage tracking, auto-updates)
+- Memory search: /memory search "query" with relevance ranking
+- Memory export/import: JSON format for backup
+3. Scheduled Automations (Natural Language Cron)
+text
+- Natural language parser: "every weekday at 9am", "every hour", "at midnight on Sundays"
+- Built-in cron scheduler (apscheduler or custom)
+- Delivery to ANY connected platform (Telegram, Discord, Slack, Email, etc.)
+- Job management: /cron list, /cron add, /cron remove, /cron pause, /cron resume
+- Job logging and error notification
+- Persistent job storage across reboots
+4. Delegation & Parallel Subagents (EXACT Isolation)
+text
+- Spawn isolated subagents with:
+  * Own conversation history (separate session ID)
+  * Own working directory (temp folder, auto-cleaned)
+  * Own environment variables (isolated from parent)
+  * Own tool access (configurable subset)
+- Parallel execution: Run N subagents simultaneously
+- Python RPC scripts: Subagents execute Python that calls parent's tools
+- Zero-context-cost pipelines: Collapse multi-step workflows into single turns
+- Result aggregation and merging
+5. Sandboxing Backends (ALL 5 with Hardening)
+text
+Local       - Native OS execution with command approval system
+Docker      - Container isolation, auto-remove after execution, namespace isolation
+SSH         - Remote execution via paramiko, configurable hosts, key-based auth
+Singularity - HPC container runtime for research clusters
+Modal       - Serverless: hibernates when idle, wakes on demand (costs near zero)
+
+Command approval: Ask user before ANY potentially dangerous command
+Allowlist/blocklist patterns for commands
+Per-backend configuration: timeouts, resource limits, network access
+6. Full Web & Browser Control (ALL Tools Working)
+text
+Web search      - Configurable: Google API, Bing API, SearXNG fallback, or QasimDev
+Browser auto    - Playwright/Puppeteer: navigate, click, type, wait, evaluate
+Vision          - Image/screenshot analysis (via GPT-4V, Claude Vision, or local)
+Image generation - Stable Diffusion, DALL-E, or QasimDev endpoint
+Text-to-speech  - ElevenLabs, OpenAI TTS, or local TTS
+Multi-model     - Query multiple LLMs and compare/ensemble results
+7. Model Agnostic Provider System (EXACT Hermes Pattern)
+python
+# ALL providers must follow this EXACT interface:
+class BaseProvider:
+    async def chat(self, messages: list, **kwargs) -> str:
+        raise NotImplementedError
+    
+    async def stream_chat(self, messages: list, **kwargs):
+        raise NotImplementedError
+    
+    async def get_available_models(self) -> list:
+        raise NotImplementedError
+    
+    def supports_tools(self) -> bool:
+        return False
+    
+    def supports_vision(self) -> bool:
+        return False
+
+# Providers to implement (ALL):
+- OpenAIProvider (GPT-4, GPT-3.5, GPT-4-turbo)
+- AnthropicProvider (Claude 3 Opus/Sonnet/Haiku)
+- GeminiProvider (Gemini 1.5 Pro/Flash)
+- OpenRouterProvider (200+ models via one API)
+- OllamaProvider (dynamic model detection from /api/tags)
+- LMStudioProvider (local OpenAI-compatible)
+- HuggingFaceProvider (Inference API)
+- NovitaProvider
+- NvidiaNIMProvider
+- QasimDevProvider (FREE - added as extra)
+
+Provider switching: `ibukun model provider:model` works for ALL
+8. Terminal TUI (EXACT Feature Parity)
+text
+- Multiline editing with history navigation
+- Slash-command autocomplete with tab completion
+- Syntax highlighting for code blocks
+- Streaming tool output in real-time
+- Interrupt-and-redirect: Ctrl+C stops generation, new message redirects
+- /undo, /retry, /compress, /usage, /insights commands
+- Status bar showing active model, token usage, session ID
+- Color-coded message roles (user/assistant/tool)
+- Markdown rendering for responses
+9. Skills System (Auto-Generating + agentskills.io Compatible)
+text
+- Auto-generation trigger: After 3+ tool calls or 5+ messages in a session
+- Skills stored in ~/.ibukun/skills/ as Python files + metadata JSON
+- Skill format:
+  {
+    "name": "skill_name",
+    "description": "What it does",
+    "inputs": [{"name": "param", "type": "str", "description": "..."}],
+    "outputs": [{"name": "result", "type": "str"}],
+    "code": "def skill_name(param): ..."
+  }
+- Invocation: /skill-name anywhere in chat
+- Self-improvement: Track usage count, performance, auto-refactor on failures
+- Skills Hub: ibukun skills hub list, install, publish
+- agentskills.io compatibility: Export/import to open standard
+10. Context Files (Project Memory)
+text
+- AGENTS.md or IBUKUN.md in current directory
+- Injected into system prompt for EVERY conversation in that directory
+- Supports: project rules, coding standards, API keys, common commands
+- Hierarchical: Global ~/.ibukun/context.md + Local ./IBUKUN.md
+11. MCP Integration (Model Context Protocol)
+text
+- MCP server discovery: ~/.ibukun/mcp/servers/*.json
+- Auto-expose MCP tools as native Ibukun tools
+- MCP resource access: read files, databases, APIs via MCP
+- MCP prompt templates
+- Command: ibukun mcp list, ibukun mcp add <url>, ibukun mcp remove
+12. Plugin System (Full Hook System)
+text
+- Plugins loaded from ~/.ibukun/plugins/*.py
+- Hook system:
+  - on_message(message, context) -> modified_message
+  - on_tool_call(tool_name, args, result) -> modified_result
+  - on_memory_updated(memory_entry)
+  - on_skill_created(skill_name, skill_code)
+  - on_model_change(old_model, new_model)
+  - on_gateway_message(platform, message)
+- Plugin management: ibukun plugin list, enable, disable, install
+- Example plugins: logging, notifications, custom auth, rate limiting
+13. Batch Trajectory Generation (Research Feature)
+text
+- Record full agent trajectories (messages, tool calls, thoughts)
+- Format: JSONL with compression (zstd)
+- Trajectory compression for training new models
+- Commands: ibukun trajectory start/stop, ibukun trajectory export, ibukun trajectory compress
+- Use for fine-tuning or research
+14. Security Features (All from Hermes)
+text
+- Command approval system: Ask before ANY shell command (whitelist/blacklist patterns)
+- DM pairing: Only approved users can message agent on platforms
+- Container isolation for all sandbox backends
+- No telemetry unless explicitly opted in with --telemetry
+- API keys stored encrypted in system keychain (Windows Credential Manager, macOS Keychain, Linux Secret Service)
+- Audit logging of all sensitive actions
+CLI COMMANDS (EXACT PARITY - ALL MUST WORK)
+bash
+# Core Commands
+ibukun                          # Start TUI
+ibukun chat                     # Start CLI chat (non-TUI)
+ibukun ask "question"           # Single question, get response
+
+# Configuration
+ibukun model                    # Show current model
+ibukun model list               # List all available models from all providers
+ibukum model <provider:model>   # Switch model (e.g., ibukun model openai:gpt-4)
+ibukun model set <provider> <model>
+ibukun config show              # Show all config
+ibukun config set <key> <value> # Set config value
+ibukun config get <key>         # Get config value
+ibukun config unset <key>       # Remove config value
+
+# Tools
+ibukun tools list               # List all available tools
+ibukun tools enable <tool>      # Enable a tool
+ibukun tools disable <tool>     # Disable a tool
+ibukun tools show <tool>        # Show tool details
+
+# Gateway (Messaging)
+ibukun gateway setup            # Interactive gateway setup
+ibukun gateway start            # Start gateway with enabled platforms
+ibukun gateway stop             # Stop gateway
+ibukun gateway status           # Show gateway status
+ibukun gateway platforms list   # List available platforms
+ibukun gateway platforms enable <platform>  # Enable a platform
+ibukun gateway platforms disable <platform> # Disable a platform
+
+# Memory
+ibukun memory stats             # Show memory statistics
+ibukun memory search "query"    # Search memory
+ibukun memory export <file>     # Export memory to JSON
+ibukun memory import <file>     # Import memory from JSON
+ibukun memory clear             # Clear all memory (with confirmation)
+
+# Skills
+ibukun skills list              # List all skills
+ibukun skills show <name>       # Show skill details
+ibukun skills create <name>     # Create a skill manually
+ibukun skills delete <name>     # Delete a skill
+ibukun skills hub list          # List community skills
+ibukun skills hub install <name> # Install community skill
+ibukun skills hub publish       # Publish your skill to hub
+
+# Cron (Scheduling)
+ibukun cron list                # List scheduled jobs
+ibukun cron add "<natural>"     # Add job (e.g., "every day at 9am")
+ibukun cron remove <id>         # Remove job
+ibukun cron pause <id>          # Pause job
+ibukun cron resume <id>         # Resume job
+
+# Sandbox
+ibukun sandbox backend          # Show current sandbox backend
+ibukun sandbox set <backend>    # Set backend (local/docker/ssh/singularity/modal)
+ibukun sandbox test             # Test current backend
+
+# MCP
+ibukun mcp list                 # List connected MCP servers
+ibukun mcp add <url>            # Add MCP server
+ibukun mcp remove <id>          # Remove MCP server
+ibukun mcp test <id>            # Test MCP server connection
+
+# Plugins
+ibukun plugin list              # List installed plugins
+ibukun plugin enable <name>     # Enable plugin
+ibukun plugin disable <name>    # Disable plugin
+ibukun plugin install <url>     # Install plugin from URL
+ibukun plugin create <name>     # Create plugin template
+
+# Trajectory (Research)
+ibukun trajectory start         # Start recording trajectory
+ibukun trajectory stop          # Stop recording trajectory
+ibukun trajectory export <file> # Export trajectory
+ibukun trajectory compress <file> # Compress trajectory
+
+# System
+ibukun setup                    # Full setup wizard (interactive)
+ibukun doctor                   # Comprehensive diagnostics
+ibukun update                   # Update to latest version
+ibukun version                  # Show version
+ibukun web                      # Start web dashboard (FastAPI + React)
+ibukun web stop                 # Stop web dashboard
+ibukun web status               # Show dashboard status
+
+# Migration (from OpenClaw)
+ibukun claw migrate             # Interactive migration
+ibukun claw migrate --dry-run   # Preview migration
+ibukun claw migrate --preset user-data  # Migrate without secrets
+
+# Environment
+ibukun env show                 # Show environment variables
+ibukun env set <key> <value>    # Set environment variable
+ibukun env unset <key>          # Unset environment variable
+SLASH COMMANDS (EXACT PARITY - ALL MUST WORK IN TUI & GATEWAY)
+text
+/new, /reset                    # Start fresh conversation (clears context, keeps memory)
+/model <provider:model>         # Change model (e.g., /model openai:gpt-4)
+/personality <name>             # Set personality (e.g., /personality engineer)
+/retry                          # Retry last assistant response
+/undo                           # Undo last user message
+/compress                       # Compress conversation context
+/usage                          # Show token usage for current session
+/insights [--days N]            # Show conversation insights
+/skills                         # List all skills
+/<skill-name> [args]            # Invoke a skill directly
+/stop                           # Interrupt current generation (gateway only)
+/status                         # Show platform status (gateway only)
+/sethome <directory>            # Set working directory (gateway only)
+/cron list                      # List scheduled jobs
+/cron add "<natural>"           # Add scheduled job
+/cron remove <id>               # Remove scheduled job
+/backend <name>                 # Switch sandbox backend
+/memory search "query"          # Search memory
+/memory stats                   # Show memory statistics
+/session save <name>            # Save current session
+/session load <name>            # Load saved session
+/session list                   # List saved sessions
+/platforms                      # List connected platforms (CLI only)
+INSTALLATION SCRIPTS (EXACT HERMES PATTERN + WINDOWS FIX)
+Linux/macOS/WSL2 - scripts/install.sh:
+
+bash
+#!/bin/bash
+set -e
+
+# Colors for output
+GREEN='\033[0;32m'
+RED='\033[0;31m'
+NC='\033[0m'
+
+echo "Installing Ibukun..."
+
+# Check for uv
+if ! command -v uv &> /dev/null; then
+    echo "Installing uv..."
+    curl -LsSf https://astral.sh/uv/install.sh | sh
+fi
+
+# Check for Python 3.11+
+if ! command -v python3.11 &> /dev/null; then
+    echo "Python 3.11 not found. Please install Python 3.11+"
+    exit 1
+fi
+
+# Create directories
+mkdir -p ~/.ibukun
+mkdir -p ~/.ibukun/skills
+mkdir -p ~/.ibukun/plugins
+mkdir -p ~/.ibukun/mcp/servers
+
+# Clone or copy (if source provided)
+if [ -d "$PWD/ibukun" ]; then
+    echo "Building from current directory..."
+else
+    echo "Cloning repository..."
+    git clone https://github.com/yourusername/ibukun.git /tmp/ibukun
+    cd /tmp/ibukun
+fi
+
+# Create virtual environment
+uv venv .venv --python 3.11
+source .venv/bin/activate
+
+# Install
+uv pip install -e ".[all]"
+
+# Create symlink
+ln -sf "$PWD/.venv/bin/ibukun" ~/.local/bin/ibukun
+
+# Test QasimDev connection (optional extra provider)
+echo "Testing QasimDev Free API (optional provider)..."
+if python -c "import requests; r=requests.get('https://api.qasimdev.dpdns.org/api/ai/chat', params={'apiKey':'qasim-dev','query':'test'}, timeout=10); exit(0 if r.status_code==200 else 1)"; then
+    echo -e "${GREEN}✓ QasimDev API available (free extra provider)${NC}"
+else
+    echo -e "${RED}⚠ QasimDev API not reachable (optional, will fall back to other providers)${NC}"
+fi
+
+echo -e "${GREEN}✅ Ibukun installed successfully!${NC}"
+echo "Run 'ibukun' to start chatting"
+echo "Run 'ibukun doctor' to verify all providers"
+Windows PowerShell - scripts/install.ps1:
+
+powershell
+# Windows 10/11 native installer - NO admin required
+Write-Host "Installing Ibukun..." -ForegroundColor Green
+
+# Check Python
+$pythonVersion = python --version 2>&1
+if ($pythonVersion -notmatch "3.11|3.12|3.13") {
+    Write-Host "Python 3.11+ required" -ForegroundColor Red
+    exit 1
+}
+
+# Install uv if not present
+if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+    Write-Host "Installing uv..." -ForegroundColor Yellow
+    powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
+}
+
+# Create directories
+$ibukunDir = "$env:LOCALAPPDATA\Ibukun"
+New-Item -ItemType Directory -Force -Path $ibukunDir | Out-Null
+New-Item -ItemType Directory -Force -Path "$ibukunDir\skills" | Out-Null
+New-Item -ItemType Directory -Force -Path "$ibukunDir\plugins" | Out-Null
+New-Item -ItemType Directory -Force -Path "$ibukunDir\mcp\servers" | Out-Null
+
+# Create virtual environment
+cd $ibukunDir
+uv venv .venv --python 3.11
+.\.venv\Scripts\Activate.ps1
+
+# Install (assuming files are copied or cloned)
+uv pip install -e "D:\IBUKUN"  # Adjust path
+
+# Add to PATH
+$userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+if ($userPath -notlike "*$ibukunDir\.venv\Scripts*") {
+    [Environment]::SetEnvironmentVariable("Path", "$userPath;$ibukunDir\.venv\Scripts", "User")
+}
+
+Write-Host "✅ Ibukun installed!" -ForegroundColor Green
+Write-Host "Run 'ibukun' to start chatting" -ForegroundColor Cyan
+Write-Host "Run 'ibukun doctor' to verify installation" -ForegroundColor Cyan
+🚫 THE "NEVER HAPPEN AGAIN" LIST (FROM USER'S 6-HOUR DEBUGGING)
+These errors are FORBIDDEN in your build:
+
+❌ NEVER hardcode "llama3.2", "phi3.5", "qwen", "mistral", or ANY model name anywhere except as configuration examples
+
+❌ NEVER throw "model not found" without suggesting ibukun model list to see available models
+
+❌ NEVER throw "does not support tools" without falling back to non-tool mode
+
+❌ NEVER have mismatched model references (config says X, error shows Y)
+
+❌ NEVER require ANY API key to start - QasimDev is extra, Ollama is free local, user can use either
+
+❌ NEVER have missing commands (doctor, web, mcp, plugin, trajectory all MUST exist)
+
+❌ NEVER cache old model references after change - clear ALL caches on model switch
+
+❌ NEVER assume ANY model supports tools - check first
+
+❌ NEVER crash because a provider is missing - graceful fallback
+
+❌ NEVER have Windows path bugs - use pathlib EVERYWHERE
+
+✅ ACCEPTANCE TEST (USER WILL RUN EXACTLY THESE COMMANDS)
+Phase 1: Installation (MUST work on first try)
+
+powershell
+# Windows 10/11
+cd D:\IBUKUN
+git clone [your-repo] .
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e .
+
+# Test 1: Doctor shows all providers available
+ibukun doctor
+# Expected: Lists OpenAI, Anthropic, Ollama, QasimDev, etc.
+# Expected: "QasimDev: Connected (free extra provider)"
+
+# Test 2: Basic chat with ANY provider (Ollama if available, else QasimDev)
+ibukun -c "What is 2+2?"
+# Expected: "4" (not "API key missing")
+
+# Test 3: Model switching to QasimDev (extra provider)
+ibukun model qasimdev:general
+ibukun -c "Hello"
+# Expected: Response from QasimDev
+
+# Test 4: Model switching to Groq via QasimDev
+ibukun model qasimdev:groq
+ibukun -c "Explain quantum computing briefly"
+# Expected: Response from Groq's llama-3.3-70b
+
+# Test 5: Memory persistence
+ibukun -c "My name is Tobi"
+ibukun -c "What is my name?"
+# Expected: "Your name is Tobi"
+
+# Test 6: Skills auto-creation
+ibukun -c "Write a function to calculate fibonacci numbers, then create a skill from it"
+ibukun -c "/fibonacci 10"
+# Expected: "55"
+
+# Test 7: All providers listed
+ibukun model list
+# Expected output includes: openai, anthropic, gemini, openrouter, ollama, qasimdev, etc.
+
+# Test 8: Tool execution (image generation via QasimDev)
+ibukun -c "Generate an image of a sunset" --tool image_gen
+# Expected: Returns image URL or saved file
+
+# Test 9: Gateway (Telegram)
+ibukun gateway platforms enable telegram
+ibukun gateway start
+# Send /new to Telegram bot -> receives response
+
+# Test 10: No hardcoded model errors
+# This should NEVER appear: "model 'llama3.2' not found"
+📁 COMPLETE FILE STRUCTURE (MUST MATCH EXACTLY)
+text
+ibukun/
+├── ibukun/                              # Main package
+│   ├── __init__.py                      # Version, exports
+│   ├── __main__.py                      # CLI entry point
+│   ├── constants.py                     # Constants, no hardcoded models
+│   ├── exceptions.py                    # Custom exceptions
+│   │
+│   ├── agent/                           # Core agent
+│   │   ├── __init__.py
+│   │   ├── core.py                      # Agent loop, planning, tool calling
+│   │   ├── context.py                   # Context management, token counting
+│   │   ├── personality.py               # System prompts, personas
+│   │   ├── thoughts.py                  # Chain-of-thought reasoning
+│   │   └── planner.py                   # Task planning and decomposition
+│   │
+│   ├── providers/                       # LLM providers (ALL 14)
+│   │   ├── __init__.py                  # Provider registry
+│   │   ├── base.py                      # Abstract base class
+│   │   ├── openai.py                    # OpenAI provider
+│   │   ├── anthropic.py                 # Anthropic Claude
+│   │   ├── gemini.py                    # Google Gemini
+│   │   ├── openrouter.py                # OpenRouter (200+ models)
+│   │   ├── ollama.py                    # Ollama (local)
+│   │   ├── lmstudio.py                  # LM Studio
+│   │   ├── huggingface.py               # Hugging Face Inference
+│   │   ├── novita.py                    # NovitaAI
+│   │   ├── nvidia_nim.py                # NVIDIA NIM
+│   │   ├── xiaomi_mimo.py               # Xiaomi MiMo
+│   │   ├── zai_glm.py                   # z.ai/GLM
+│   │   ├── kimi.py                      # Kimi/Moonshot
+│   │   ├── minimax.py                   # MiniMax
+│   │   └── qasimdev.py                  # QasimDev (FREE extra provider)
+│   │
+│   ├── gateway/                         # Multi-platform messaging
+│   │   ├── __init__.py
+│   │   ├── base.py                      # Abstract gateway
+│   │   ├── manager.py                   # Gateway manager
+│   │   ├── telegram.py                  # Telegram bot
+│   │   ├── discord.py                   # Discord bot
+│   │   ├── slack.py                     # Slack app
+│   │   ├── whatsapp.py                  # WhatsApp Cloud API
+│   │   ├── signal.py                    # Signal bridge
+│   │   ├── email.py                     # IMAP/SMTP
+│   │   └── session.py                   # Cross-platform session continuity
+│   │
+│   ├── tools/                           # 40+ tools
+│   │   ├── __init__.py                  # Tool registry
+│   │   ├── base.py                      # Tool base class
+│   │   ├── web.py                       # Web search, browser automation
+│   │   ├── files.py                     # File read/write/edit/grep
+│   │   ├── system.py                    # Run command, Python execute
+│   │   ├── media.py                     # Image gen, TTS, vision
+│   │   ├── code.py                      # Code review, debug, refactor
+│   │   ├── data.py                      # SQL, JSON, CSV processing
+│   │   ├── comms.py                     # Send to platforms
+│   │   ├── research.py                  # ArXiv, Google Scholar
+│   │   ├── downloader.py                # YouTube, TikTok, Instagram (QasimDev)
+│   │   ├── image_effects.py             # Glitch, blur, etc. (QasimDev)
+│   │   ├── qrcode.py                    # QR generation (QasimDev)
+│   │   └── timezone.py                  # Timezone (QasimDev)
+│   │
+│   ├── skills/                          # Skills system
+│   │   ├── __init__.py
+│   │   ├── manager.py                   # List, install, remove skills
+│   │   ├── generator.py                 # Auto-create from conversation
+│   │   ├── executor.py                  # Run skills with args
+│   │   ├── self_improve.py              # Update skills based on usage
+│   │   ├── hub.py                       # agentskills.io integration
+│   │   └── templates.py                 # Skill templates
+│   │
+│   ├── memory/                          # Persistent memory
+│   │   ├── __init__.py
+│   │   ├── fts5.py                      # SQLite full-text search
+│   │   ├── vector.py                    # Sentence embeddings
+│   │   ├── user_model.py                # Dialectic user profiling
+│   │   ├── summarizer.py                # LLM session summarization
+│   │   ├── nudges.py                    # Background memory consolidation
+│   │   └── backup.py                    # Memory backup/restore
+│   │
+│   ├── sandbox/                         # Execution backends
+│   │   ├── __init__.py
+│   │   ├── backend.py                   # Abstract backend
+│   │   ├── local.py                     # Local execution
+│   │   ├── docker.py                    # Docker container
+│   │   ├── ssh.py                       # Remote SSH
+│   │   ├── singularity.py               # Singularity container
+│   │   ├── modal.py                     # Modal serverless
+│   │   └── approval.py                  # Command approval system
+│   │
+│   ├── cron/                            # Scheduled jobs
+│   │   ├── __init__.py
+│   │   ├── scheduler.py                 # APScheduler wrapper
+│   │   ├── parser.py                    # Natural language → cron
+│   │   ├── jobs.py                      # Job storage
+│   │   └── executor.py                  # Job execution
+│   │
+│   ├── mcp/                             # Model Context Protocol
+│   │   ├── __init__.py
+│   │   ├── client.py                    # MCP protocol client
+│   │   ├── server.py                    # MCP server hosting
+│   │   ├── tools.py                     # Expose MCP tools
+│   │   └── discovery.py                 # Auto-discover servers
+│   │
+│   ├── plugins/                         # Plugin system
+│   │   ├── __init__.py
+│   │   ├── loader.py                    # Dynamic import
+│   │   ├── hooks.py                     # Event hook system
+│   │   ├── registry.py                  # Plugin registry
+│   │   └── examples/                    # Example plugins
+│   │
+│   ├── trajectory/                      # Research feature
+│   │   ├── __init__.py
+│   │   ├── recorder.py                  # Record agent actions
+│   │   ├── compressor.py                # Compress trajectories
+│   │   ├── exporter.py                  # Export to JSONL
+│   │   └── replay.py                    # Replay trajectories
+│   │
+│   ├── cli/                             # CLI and TUI
+│   │   ├── __init__.py
+│   │   ├── main.py                      # Click/Typer CLI
+│   │   ├── tui.py                       # Textual TUI
+│   │   ├── commands/                    # All CLI commands
+│   │   │   ├── model.py
+│   │   │   ├── tools.py
+│   │   │   ├── gateway.py
+│   │   │   ├── config.py
+│   │   │   ├── setup.py
+│   │   │   ├── doctor.py
+│   │   │   ├── update.py
+│   │   │   ├── memory.py
+│   │   │   ├── skills.py
+│   │   │   ├── cron.py
+│   │   │   ├── sandbox.py
+│   │   │   ├── mcp.py
+│   │   │   ├── plugin.py
+│   │   │   ├── trajectory.py
+│   │   │   ├── env.py
+│   │   │   ├── web.py
+│   │   │   └── migrate.py
+│   │   │
+│   │   └── completions.py               # Shell completions
+│   │
+│   ├── web/                             # Web dashboard
+│   │   ├── __init__.py
+│   │   ├── server.py                    # FastAPI server
+│   │   ├── routes/                      # API routes
+│   │   ├── static/                      # React build
+│   │   └── dashboard.py                 # Dashboard logic
+│   │
+│   └── utils/                           # Utilities
+│       ├── __init__.py
+│       ├── config.py                    # Config management (YAML + env)
+│       ├── paths.py                     # Cross-platform paths (pathlib)
+│       ├── logging.py                   # Structured logging
+│       ├── http.py                      # Async HTTP client with retries
+│       ├── cache.py                     # Cache management
+│       ├── crypto.py                    # Encryption for API keys
+│       └── version.py                   # Version checking
+│
+├── scripts/                             # Installers
+│   ├── install.sh                       # Linux/macOS/WSL2
+│   ├── install.ps1                      # Windows PowerShell
+│   └── setup-ibukun.sh                  # Dev setup
+│
+├── docker/                              # Container support
+│   ├── Dockerfile
+│   ├── docker-compose.yml
+│   ├── docker-compose.windows.yml
+│   └── .dockerignore
+│
+├── tests/                               # Complete test suite
+│   ├── test_agent.py
+│   ├── test_gateway.py
+│   ├── test_tools.py
+│   ├── test_memory.py
+│   ├── test_skills.py
+│   ├── test_sandbox.py
+│   ├── test_cron.py
+│   ├── test_providers.py               # Tests ALL 14 providers
+│   ├── test_qasimdev.py                # Tests extra provider
+│   ├── test_mcp.py
+│   ├── test_plugins.py
+│   ├── test_trajectory.py
+│   ├── test_cli.py
+│   ├── test_no_hardcode.py             # Scans for hardcoded models
+│   ├── conftest.py
+│   └── fixtures/
+│
+├── docs/                                # Complete documentation
+│   ├── index.md
+│   ├── installation.md
+│   ├── quickstart.md
+│   ├── gateway.md
+│   ├── tools.md
+│   ├── skills.md
+│   ├── memory.md
+│   ├── sandboxing.md
+│   ├── mcp.md
+│   ├── plugins.md
+│   ├── trajectory.md
+│   ├── providers.md                    # All 14 providers documented
+│   ├── qasimdev.md                     # Extra provider documentation
+│   ├── api.md
+│   ├── contributing.md
+│   └── examples/
+│
+├── examples/                            # Working examples
+│   ├── telegram_bot_demo.py
+│   ├── custom_skill_demo.py
+│   ├── parallel_subagents_demo.py
+│   ├── qasimdev_tools_demo.py
+│   ├── mcp_server_demo.py
+│   └── plugin_demo.py
+│
+├── pyproject.toml                       # Dependencies (all providers optional)
+├── uv.lock
+├── README.md                            # Complete, mirrors Hermes README
+├── LICENSE                              # MIT
+├── CONTRIBUTING.md
+├── SECURITY.md
+├── CODE_OF_CONDUCT.md
+├── AGENTS.md                            # Context file for Ibukun itself
+└── .env.example                         # Environment variables template
+🧪 SELF-VERIFICATION (AI MUST RUN THESE BEFORE DELIVERING)
+bash
+# 1. Scan for hardcoded models - MUST return 0 occurrences
+grep -r "llama3.2" ibukun/ --include="*.py" | wc -l  # MUST be 0
+grep -r "phi3.5" ibukun/ --include="*.py" | wc -l     # MUST be 0
+grep -r '"llama3\.2"' ibukun/ --include="*.py" | wc -l # MUST be 0
+
+# 2. Check all providers exist
+for provider in openai anthropic gemini openrouter ollama lmstudio huggingface novita nvidia_nim xiaomi_mimo zai_glm kimi minimax qasimdev; do
+    test -f "ibukun/providers/${provider}.py" || echo "Missing: $provider"
+done
+
+# 3. Check all CLI commands exist
+for cmd in model tools gateway config setup doctor update memory skills cron sandbox mcp plugin trajectory env web migrate; do
+    test -f "ibukun/cli/commands/${cmd}.py" || echo "Missing: ibukun $cmd"
+done
+
+# 4. Check all slash commands in TUI
+grep -q "/new" ibukun/cli/tui.py || echo "Missing /new"
+grep -q "/model" ibukun/cli/tui.py || echo "Missing /model"
+grep -q "/skills" ibukun/cli/tui.py || echo "Missing /skills"
+grep -q "/cron" ibukun/cli/tui.py || echo "Missing /cron"
+
+# 5. Check FTS5 auto-creation
+grep -q "CREATE VIRTUAL TABLE" ibukun/memory/__init__.py || echo "Missing FTS5 auto-creation"
+
+# 6. Check tool capability detection
+grep -q "supports_tools" ibukun/providers/ollama.py || echo "Missing tool capability detection"
+
+# 7. Check QasimDev integration
+grep -q "qasimdev.dpdns.org" ibukun/providers/qasimdev.py || echo "QasimDev not configured"
+grep -q "qasim-dev" ibukun/providers/qasimdev.py || echo "QasimDev API key missing"
+
+# 8. Check memory persistence across sessions
+grep -q "memory.db" ibukun/memory/__init__.py || echo "Memory persistence missing"
+
+# 9. Check Windows paths
+grep -r "os.path.join" ibukun/ --include="*.py" | grep -v "pathlib" && echo "Found os.path.join - use pathlib instead"
+
+# 10. Check doctor command comprehensive
+grep -q "QasimDev" ibukun/cli/commands/doctor.py || echo "Doctor missing QasimDev check"
+📋 DELIVERY CHECKLIST (AI MUST CONFIRM EVERY ITEM)
+Before delivering, verify:
+
+ALL 14 providers implemented (including QasimDev as extra)
+
+ALL CLI commands from Hermes work identically
+
+ALL slash commands from Hermes work identically
+
+ALL 40+ tools implemented
+
+ALL 5 sandbox backends working
+
+FTS5 memory with auto-table creation
+
+Skills auto-generation (triggers after 3+ tool calls)
+
+Scheduled jobs with natural language cron
+
+Subagent delegation with isolation
+
+MCP integration
+
+Plugin system with hooks
+
+Trajectory recording and compression
+
+Web dashboard (ibukun web)
+
+Cross-platform (Linux, macOS, Windows native)
+
+No hardcoded model names anywhere
+
+Tool capability detection for Ollama
+
+Single source of truth for config
+
+Cache clearing on model change
+
+Doctor command shows all providers
+
+Installers work on all platforms
+
+QasimDev works as extra provider (user can use it or ignore it)
+
+User's 6 errors prevented (see "NEVER HAPPEN AGAIN" list)
+
+🚀 FINAL INSTRUCTION
+Build Ibukun as a COMPLETE, EXACT clone of Hermes Agent with ALL features, ALL providers, ALL tools, ALL commands. The QasimDev Free API is an ADDITIONAL provider option that users can choose to use or ignore. The user should be able to use ANY provider (OpenAI, Anthropic, Ollama, QasimDev, etc.) interchangeably.
+
+The user's 6-hour debugging nightmare must be IMPOSSIBLE with your build.
