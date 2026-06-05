@@ -1,3 +1,5 @@
 - [QasimDev API endpoints](qasimdev-api.md) — only /api/groq/advanced works; uses `text` param not `query`; response at `data.result`
 - [DB schema and seeding](db-schema.md) — 8 tables pushed; platforms + agent_config must be seeded on first run via SQL
 - [Provider registry pattern](provider-registry.md) — all providers registered in ProviderRegistry constructor; _status field is public on BaseProvider
+- [SSE streaming + chat scroll](sse-streaming.md) — SSE via GET query params; use fetch+ReadableStream (not EventSource); ScrollArea from shadcn does NOT forward refs — use plain div with overflow-y-auto for auto-scroll
+- [Doctor status — optional local providers](doctor-status.md) — Ollama and LM Studio ids are LOCAL_OPTIONAL; filter "info" checks before computing overall_status or they wrongly degrade to "warning"

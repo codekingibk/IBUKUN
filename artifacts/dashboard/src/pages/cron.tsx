@@ -137,7 +137,7 @@ export default function Cron() {
               <Button
                 className="flex-1 rounded-none bg-primary text-black hover:bg-primary/80 font-mono"
                 onClick={handleCreate}
-                disabled={createJob.isPending || !form.name.trim() || !form.schedule.trim()}
+                disabled={createJob.isPending || !form.name.trim() || !form.schedule.trim() || !form.task.trim()}
               >
                 {createJob.isPending ? "CREATING..." : "CREATE SCHEDULE"}
               </Button>

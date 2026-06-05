@@ -3,7 +3,6 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { MessageSquare, Plus, Trash, Send, Loader2, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -211,7 +210,7 @@ export default function Chat() {
           </div>
         )}
 
-        <ScrollArea className="flex-1 p-6" ref={scrollRef}>
+        <div className="flex-1 overflow-y-auto p-6" ref={scrollRef}>
           <div className="space-y-4 max-w-3xl mx-auto">
             {displayMessages.length === 0 && !isStreaming && (
               <div className="text-center pt-16 space-y-3">
@@ -247,7 +246,7 @@ export default function Chat() {
               </div>
             ))}
           </div>
-        </ScrollArea>
+        </div>
 
         {/* Input */}
         <div className="border-t border-border p-4">
